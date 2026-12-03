@@ -5,6 +5,8 @@
 # ============================================================================
 
 import uuid
+import csv
+import io
 from datetime import datetime
 
 from medclaim import db
@@ -12,6 +14,47 @@ from medclaim import db
 # code must go through the single resolver (ADR-003).
 from medclaim.billing.contracts import resolve_contract
 from medclaim.models import Statement, StatementLine
+
+
+def _format_cents(cents):
+    sign = "-" if cents < 0 else ""
+    cents = abs(cents)
+    return "%s%d.%02d" % (sign, cents // 100, cents % 100)
+
+
+def render_statement_csv(statement):
+    """Render a statement as CSV with dollar-and-cents amounts."""
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow([
+        "claim_id",
+        "service_date",
+        "charge",
+        "voided",
+        "total_charges",
+        "total_adjustments",
+        "balance",
+    ])
+    for line in statement.lines:
+        writer.writerow([
+            line.claim_id,
+            line.service_date,
+            _format_cents(line.charge_cents),
+            "true" if line.is_voided else "false",
+            "",
+            "",
+            "",
+        ])
+    writer.writerow([
+        "TOTAL",
+        "",
+        "",
+        "",
+        _format_cents(statement.total_charges_cents),
+        _format_cents(statement.total_adjustments_cents),
+        _format_cents(statement.balance_cents),
+    ])
+    return output.getvalue()
 
 
 def _aggregate_charges(conn, claim_rows):
