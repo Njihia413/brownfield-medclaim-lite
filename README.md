@@ -26,6 +26,24 @@ make run                             # serve the API at http://localhost:8000
 time. `make test` seeds a database and runs pytest; the full suite is green and
 runs in a few seconds.
 
+### Export a patient statement to CSV
+
+With the API running, use `curl` to download a patient's statement CSV.
+
+```bash
+# Print the CSV in the terminal
+curl "http://localhost:8000/patients/P-1042/statement.csv"
+
+# Save the CSV to a file
+curl "http://localhost:8000/patients/P-1042/statement.csv" \
+  --output P-1042-statement.csv
+
+# Save with a short curl option and stop on HTTP errors
+curl --fail --show-error --silent \
+  "http://localhost:8000/patients/P-1042/statement.csv" \
+  --output P-1042-statement.csv
+```
+
 ## Layout
 
 ```
