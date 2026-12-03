@@ -99,6 +99,22 @@ def test_simple_unpaid_claim(statement_patient):
     assert "Claims on statement: 1" in stmt.rendered_text
 
 
+def test_render_statement_csv_uses_dollars_and_includes_totals(statement_patient):
+    insert_claims([
+        ("CSV1", "2024-01-10", 10_000, 500, "submitted", 0),
+    ])
+
+    stmt = statement.build_statement(statement_patient)
+
+    csv_text = statement.render_statement_csv(stmt)
+
+    assert csv_text == (
+        "claim_id,service_date,charge,voided,total_charges,total_adjustments,balance\r\n"
+        "CSV1,2024-01-10,100.00,false,,,\r\n"
+        "TOTAL,,,,100.00,5.00,95.00\r\n"
+    )
+
+
 def test_multiple_claims_grouped_by_month_and_status(statement_patient):
     insert_claims([
         ("M1", "2023-12-15", 10_000, 0, "submitted", 0),
